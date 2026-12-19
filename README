@@ -97,7 +97,20 @@ APIs were tested manually with Thunder Client, and the UI in the browser.
 | GET `/api/leads/123` | 400 Invalid lead ID | Pass |
 
 ## Screenshots
-<add 3-4 screenshots: lead list, add form with validation error, filter/search, Thunder Client test>
+
+### Lead list
+![Lead list](screenshots/List.png)
+
+### Validation error
+![Validation](screenshots/Validation.png)
+
+### Search and filter
+![Filter](screenshots/Filter.png)
+
+### API testing (Thunder Client)
+![API test](screenshots/Api-test1.png)
+![API test](screenshots/Api-test2.png)
+
 
 ## Bugs found and fixed
 <write 1-3 real ones from your build, for example: import paths missing "./" in App.jsx; client folder created inside server folder; MONGO_URI placeholder not replaced>
