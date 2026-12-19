@@ -1,0 +1,147 @@
+# Lead Management System (MERN)
+
+A full-stack app to capture, track and manage sales leads. Add leads, update their status through the sales pipeline, search and filter, and delete them.
+
+## Problem it solves
+Small teams often track leads in scattered spreadsheets. This app keeps leads in one place with validation, duplicate-email protection and pipeline status tracking.
+
+## Features
+- Add a lead (name, email, phone, source, notes) with client and server validation
+- View all leads, newest first
+- Update status: New, Contacted, Qualified, Converted, Lost
+- Search by name or email, filter by status
+- Delete a lead (with confirmation)
+- Duplicate email protection (409), invalid input (400), unknown ID (404), invalid ID (400)
+
+## Tech stack
+- **MongoDB Atlas** + **Mongoose**
+- **Express.js 5** and **Node.js**
+- **React** (Vite) + **Axios**
+
+## Architecture
+```
+lead-management-mern/
+├── client/                  # React frontend
+│   └── src/
+│       ├── api/leadApi.js          # Axios API layer
+│       ├── components/LeadForm.jsx # Add-lead form + client validation
+│       ├── components/LeadList.jsx # Table, status change, delete
+│       └── App.jsx                 # State, filters, API orchestration
+└── server/                  # Express backend
+    ├── config/db.js         # MongoDB connection
+    ├── models/Lead.js       # Mongoose schema + validation
+    ├── controllers/         # Request handlers
+    ├── routes/              # API routes
+    ├── middleware/errorHandler.js  # Central error handling
+    └── server.js
+```
+Flow: React component, then Axios (`leadApi.js`), then Express route, controller, Mongoose model, MongoDB Atlas. Errors go to one central error handler.
+
+## API
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/leads` | Create a lead |
+| GET | `/api/leads?status=New&search=ravi` | List leads (filter and search) |
+| GET | `/api/leads/:id` | Get one lead |
+| PUT | `/api/leads/:id` | Update a lead |
+| DELETE | `/api/leads/:id` | Delete a lead |
+
+## Setup
+**Prerequisites:** Node.js 18+, a MongoDB Atlas cluster (or local MongoDB).
+
+```bash
+git clone https://github.com/rhythm-97/lead-management-mern.git
+cd lead-management-mern
+```
+
+**Backend**
+```bash
+cd server
+npm install
+```
+Create `server/.env` (see `.env.example`):
+```
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+```
+
+**Frontend**
+```bash
+cd client
+npm install
+```
+
+## Run
+Two terminals:
+```bash
+# Terminal 1
+cd server
+npm run dev        # http://localhost:5000
+
+# Terminal 2
+cd client
+npm run dev        # http://localhost:5173
+```
+
+## Testing
+APIs were tested manually with Thunder Client, and the UI in the browser.
+
+| Test | Expected | Result |
+|---|---|---|
+| POST valid lead | 201 | Pass |
+| POST duplicate email | 409 | Pass |
+| POST invalid phone | 400 | Pass |
+| GET all / filter / search | 200 | Pass |
+| PUT status change | 200, persists after refresh | Pass |
+| DELETE, then DELETE again | 200, then 404 | Pass |
+| GET `/api/leads/123` | 400 Invalid lead ID | Pass |
+
+## Screenshots
+<add 3-4 screenshots: lead list, add form with validation error, filter/search, Thunder Client test>
+
+## Bugs found and fixed
+<write 1-3 real ones from your build, for example: import paths missing "./" in App.jsx; client folder created inside server folder; MONGO_URI placeholder not replaced>
+
+## Known limitations
+- No authentication or user accounts
+- No pagination (all leads load at once)
+- Search has no debounce (one API call per keystroke)
+- No automated tests (manual testing only)
+- `cors()` allows all origins (should be restricted in production)
+
+## AI development experience (Code0)
+<Write in your own words. Be honest about what you used it for.>
+
+I used the Code0 VS Code extension to review code I wrote/adapted, and verified every suggestion myself.
+
+### 1. Reviewing the Lead schema
+- **Prompt:** "Review this Mongoose schema for issues or improvements."
+- **How Code0 helped:** It confirmed that every field has proper validation (required, trim, enums, unique email, timestamps). It also suggested a stricter email regex, an index on `status`, and `strict: 'throw'`.
+- **What I verified independently:**
+  - Code0 said `a@b.c` passes my email regex. I checked the regex and this is true. Its claim that `user@.com` passes was wrong.
+  - Its suggested regex only allows a 2 to 3 letter ending and does not allow `+` in the email. I tested `ravi@example.info` and `ravi+leads@gmail.com` with my current schema in Thunder Client, and both were accepted with status 201. The suggested regex would reject both valid emails.
+  - The suggested regex would also not match the regex in my React form, so the client and server rules would be different.
+  - `strict: 'throw'` is not needed, because `pickFields` in the controller already removes unknown fields.
+- **Outcome:** I kept my original schema. I rejected the new email regex because it would block real email addresses, and I rejected `strict: 'throw'` because it is redundant. The index on `status` is a good idea for a larger database, so I added it to the known limitations and future improvements.
+
+### 2. Reviewing the controller and error handler
+- **Prompt:** "Review leadController.js and errorHandler.js for bugs, security issues and edge cases."
+- **How Code0 helped:** It read both files and reviewed each function. It pointed out that unexpected server errors could send internal error details to the client, which is a real information leak risk. It also suggested a few other changes.
+- **What I verified independently:**
+  - Code0 said stack traces were leaking. I read `errorHandler.js` and found it only sends `message`, never `err.stack`, so this was not a real issue. Its suggested fix would have actually exposed the stack, so I rejected it.
+  - Code0 said `pickFields` passes any key from `req.body`. This was wrong, because it only picks six named fields. I tested this in Thunder Client by sending an extra field `"role": "admin"`. The field did not appear in the saved lead.
+  - Code0 said `runValidators` checks email uniqueness. This is also wrong, because `unique` is a database index, not a validator. A duplicate email on update returns a MongoDB 11000 error, which my handler turns into a 409.
+  - After my change, I re-ran my earlier tests (duplicate email 409, invalid phone 400, invalid ID 400, not found 404) and all still passed.
+- **Outcome:** I accepted one suggestion: for 500 errors, the real error is now logged on the server and the client only gets "Internal server error". I rejected the stack trace change, the `strict: 'throw'` suggestion and the other incorrect claims, because I checked them against the code and tests.
+
+### 3. Reviewing App.jsx
+- **Prompt:** "Review this React component for bugs, performance issues and missing error handling."
+- **How Code0 helped:** It confirmed that the state, filters, delete confirmation and `useCallback` were set up correctly. It also pointed out that search runs one API call per keystroke and that the app has no pagination.
+- **What I verified independently:**
+  - Code0 said `createLead` has no `try/catch`, so create errors show "Could not load leads". This is wrong. The submit handler is in `LeadForm.jsx`, not `App.jsx`, and it already has a `try/catch` that shows the server message.
+  - I tested this in the browser. Adding a duplicate email shows "A lead with this email already exists", and an invalid phone number shows a validation error in the form.
+  - Its suggested fix checks `err.name === "ValidationError"` in the browser. That name is a Mongoose server error, not an Axios error, so the fix would not work in React.
+  - Its claim that errors after a successful create are hidden is also wrong, because `fetchLeads` has its own `try/catch` that shows an error message.
+  - Its other claims (stack traces leaked, "Social Media" missing from the enum) were wrong, as I had already checked in earlier reviews.
+- **Outcome:** I did not change `App.jsx`, because the reported bugs were not real. The missing debounce and pagination are valid points, but I did not implement them to keep the project small, and I listed them under Known limitations.
+

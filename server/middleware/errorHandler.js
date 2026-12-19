@@ -12,6 +12,10 @@ const errorHandler = (err, req, res, next) => {
     status = 400;
     message = "Invalid lead ID";
   }
+    if (status === 500) {
+    console.error(err);
+    message = "Internal server error";
+  }
 
   res.status(status).json({ success: false, message });
 };
