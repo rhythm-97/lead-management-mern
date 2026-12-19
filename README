@@ -113,7 +113,31 @@ APIs were tested manually with Thunder Client, and the UI in the browser.
 
 
 ## Bugs found and fixed
-<write 1-3 real ones from your build, for example: import paths missing "./" in App.jsx; client folder created inside server folder; MONGO_URI placeholder not replaced>
+
+1. **MongoDB connection failed (`EBADNAME`)**
+   - **Problem:** The server crashed on start with `querySrv EBADNAME`.
+   - **Cause:** The `MONGO_URI` in `.env` still had the placeholder `<cluster-host>` instead of the real Atlas address.
+   - **Fix:** Copied the real connection string from MongoDB Atlas, removed the `<>` brackets, and restarted the server. It now logs `MongoDB connected`.
+
+2. **Environment variables not loading (`injected env (0)`)**
+   - **Problem:** `mongoose.connect()` received `undefined` as the URI.
+   - **Cause:** The `.env` file was empty because it was not saved.
+   - **Fix:** Saved the file with the correct `PORT` and `MONGO_URI`. The log changed to `injected env (2)`.
+
+3. **React import errors (`Failed to resolve import`)**
+   - **Problem:** Vite showed an import error in `App.jsx`.
+   - **Cause:** The paths were written as `/api/leadApi` instead of `./api/leadApi`, so Vite looked in the wrong place.
+   - **Fix:** Added the missing `.` so that all imports start with `./`.
+
+4. **Frontend folder created in the wrong place**
+   - **Problem:** The `client` folder was created inside `server`.
+   - **Cause:** The Vite command was run from the wrong terminal folder.
+   - **Fix:** Moved `client` next to `server` in the project root, then reinstalled dependencies with `npm install`.
+
+5. **"Something went wrong" when adding a lead**
+   - **Problem:** The form showed a generic error and no lead was saved.
+   - **Cause:** The backend server was not running, so the browser got no response.
+   - **Fix:** Restarted the server and confirmed `http://localhost:5000/api/leads` returned JSON. The form then showed correct server messages.
 
 ## Known limitations
 - No authentication or user accounts
